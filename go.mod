@@ -3,7 +3,7 @@ module github.com/Gofity/dbo
 go 1.25.5
 
 require (
-	github.com/Gofity/gokit v1.0.2
+	github.com/Gofity/gokit v1.1.1
 	github.com/fatih/color v1.18.0
 	github.com/stretchr/testify v1.11.1
 	golang.org/x/exp v0.0.0-20251219203646-944ab1f22d93
