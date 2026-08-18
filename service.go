@@ -76,13 +76,7 @@ func (x *Service[T]) FindWithScopes(db *gorm.DB, scopeList []scopes.Scope) (valu
 
 	value = ref.New()
 
-	result := db.Find(gokit.Ptr(value))
-
-	if result.RowsAffected == 0 {
-		value = ref.Zero()
-	}
-
-	err = result.Error
+	err = db.First(gokit.Ptr(value)).Error
 
 	return
 }
@@ -114,13 +108,7 @@ func (x *Service[T]) FindWhere(db *gorm.DB, conds ...any) (value T, err error) {
 
 	value = ref.New()
 
-	result := db.Find(gokit.Ptr(value), conds...)
-
-	if result.RowsAffected == 0 {
-		value = ref.Zero()
-	}
-
-	err = result.Error
+	err = db.First(gokit.Ptr(value), conds...).Error
 
 	return
 }
