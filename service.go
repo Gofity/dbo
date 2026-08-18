@@ -29,17 +29,17 @@ func (x *Service[T]) Refresh(db *gorm.DB, data T) (err error) {
 	return
 }
 
-func (x *Service[T]) Some(db *gorm.DB, offset, limit int) (value []T) {
+func (x *Service[T]) Some(db *gorm.DB, offset, limit int) (value []T, err error) {
 	return x.AllWithScope(db, []scopes.Scope{
 		func(tx *gorm.DB) *gorm.DB { return tx.Offset(offset) },
 		func(tx *gorm.DB) *gorm.DB { return tx.Limit(limit) },
 	})
 }
 
-func (x *Service[T]) All(db *gorm.DB, extra ...Range) (value []T) {
+func (x *Service[T]) All(db *gorm.DB, extra ...Range) (value []T, err error) {
 	value = make([]T, 0)
 
-	db, err := x.DB().Get(O{DB: db})
+	db, err = x.DB().Get(O{DB: db})
 
 	if err != nil {
 		return
@@ -50,13 +50,13 @@ func (x *Service[T]) All(db *gorm.DB, extra ...Range) (value []T) {
 		db = db.Limit(extra[0].Limit)
 	}
 
-	db.Find(&value)
+	err = db.Find(&value).Error
 
 	return
 }
 
-func (x *Service[T]) AllWithScope(db *gorm.DB, scopeList []scopes.Scope) (value []T) {
-	db, err := x.DB().Get(O{DB: db, Scopes: scopeList})
+func (x *Service[T]) AllWithScope(db *gorm.DB, scopeList []scopes.Scope) (value []T, err error) {
+	db, err = x.DB().Get(O{DB: db, Scopes: scopeList})
 
 	if err != nil {
 		return
@@ -65,8 +65,8 @@ func (x *Service[T]) AllWithScope(db *gorm.DB, scopeList []scopes.Scope) (value 
 	return x.All(db)
 }
 
-func (x *Service[T]) FindWithScopes(db *gorm.DB, scopeList []scopes.Scope) (value T) {
-	db, err := x.DB().Get(O{DB: db, Scopes: scopeList})
+func (x *Service[T]) FindWithScopes(db *gorm.DB, scopeList []scopes.Scope) (value T, err error) {
+	db, err = x.DB().Get(O{DB: db, Scopes: scopeList})
 
 	if err != nil {
 		return
@@ -82,27 +82,29 @@ func (x *Service[T]) FindWithScopes(db *gorm.DB, scopeList []scopes.Scope) (valu
 		value = ref.Zero()
 	}
 
+	err = result.Error
+
 	return
 }
 
-func (x *Service[T]) Find(db *gorm.DB, id any) (value T) {
+func (x *Service[T]) Find(db *gorm.DB, id any) (value T, err error) {
 	return x.FindBy(db, clause.PrimaryKey, id)
 }
 
-func (x *Service[T]) FindBy(db *gorm.DB, field string, data any) (value T) {
+func (x *Service[T]) FindBy(db *gorm.DB, field string, data any) (value T, err error) {
 	return x.FindWithScopes(db, []scopes.Scope{
 		scopes.Where.Equal(scopes.FieldValue{Field: field, Value: data}),
 	})
 }
 
-func (x *Service[T]) FindWhereLike(db *gorm.DB, field string, data any) (value T) {
+func (x *Service[T]) FindWhereLike(db *gorm.DB, field string, data any) (value T, err error) {
 	return x.FindWithScopes(db, []scopes.Scope{
 		scopes.Where.Like(scopes.FieldValue{Field: field, Value: data}),
 	})
 }
 
-func (x *Service[T]) FindWhere(db *gorm.DB, conds ...any) (value T) {
-	db, err := x.DB().Get(O{DB: db})
+func (x *Service[T]) FindWhere(db *gorm.DB, conds ...any) (value T, err error) {
+	db, err = x.DB().Get(O{DB: db})
 
 	if err != nil {
 		return
@@ -117,6 +119,8 @@ func (x *Service[T]) FindWhere(db *gorm.DB, conds ...any) (value T) {
 	if result.RowsAffected == 0 {
 		value = ref.Zero()
 	}
+
+	err = result.Error
 
 	return
 }
