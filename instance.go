@@ -6,7 +6,9 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/Gofity/gokit"
 	"github.com/fatih/color"
+
 	"gorm.io/gorm"
 )
 
@@ -15,9 +17,30 @@ type SeederEntry interface {
 	Handler(db *gorm.DB) (err error)
 }
 
+type Runner func(db *gorm.DB) (err error)
+
 type Instance struct {
 	opts Options
 	db   *gorm.DB
+}
+
+func (x *Instance) Run(db *gorm.DB, runners []Runner) (err error) {
+	db, err = x.Get(O{DB: db})
+
+	if err != nil {
+		return
+	}
+
+	for _, runner := range runners {
+		tx := db.Session(&gorm.Session{})
+		err = runner(tx)
+
+		if err != nil {
+			break
+		}
+	}
+
+	return
 }
 
 func (x *Instance) Get(options ...O) (db *gorm.DB, err error) {
@@ -31,6 +54,8 @@ func (x *Instance) Get(options ...O) (db *gorm.DB, err error) {
 		err = errors.New("Database connection not found")
 		return
 	}
+
+	db = db.Session(&gorm.Session{})
 
 	// Add Clauses
 	if len(opts.Clauses) > 0 {
@@ -92,8 +117,16 @@ func (x *Instance) Migrate(models ...any) (err error) {
 	return
 }
 
+func (x *Instance) RunMigration(models ...any) gokit.Runner {
+	return func() (err error) {
+		return x.Migrate(models...)
+	}
+}
+
 func (x *Instance) Seed(entries ...SeederEntry) (err error) {
-	color.New(color.FgMagenta).Println("Running Database Seeders...")
+	magenta := color.New(color.FgMagenta)
+
+	magenta.Println("Running Database Seeders...")
 
 	db, err := x.Get()
 
@@ -109,10 +142,17 @@ func (x *Instance) Seed(entries ...SeederEntry) (err error) {
 		}
 	}
 
-	color.New(color.FgMagenta).Println("Database Seeders Completed!")
+	magenta.Println("Database Seeders Completed!")
+
 	fmt.Println()
 
 	return
+}
+
+func (x *Instance) RunSeeders(seeders ...SeederEntry) gokit.Runner {
+	return func() (err error) {
+		return x.Seed(seeders...)
+	}
 }
 
 func (x *Instance) seed(db *gorm.DB, entry SeederEntry) (err error) {
