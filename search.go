@@ -1,9 +1,9 @@
 package dbo
 
 type Search struct {
-	Text  string `query:"text"`
-	Page  uint   `query:"page"`
-	Limit uint   `query:"limit"`
+	Text  string `json:"text" query:"text"`
+	Page  uint   `json:"page" query:"page"`
+	Limit uint   `json:"limit" query:"limit"`
 }
 
 func (x *Search) Sanitize() (err error) {
